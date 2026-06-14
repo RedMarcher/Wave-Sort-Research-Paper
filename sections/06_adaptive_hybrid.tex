@@ -1,0 +1,130 @@
+\section{Adaptive and Hybrid Sorting}
+For sorted or partially sorted sequences, regardless of whether they are reversed, an additional check is incorporated into the up-wave to identify the longest presorted sequence as the sorted portion. For a fully sorted sequence, this results in only \(n-1\) comparisons. If the sequence is completely reversed, the number of swaps is reduced to \(\frac{n}{2}\). This modification effectively short-circuits the processing of presorted sequences (see Listing ~\ref{lst:AdaptiveWave} and Table \ref{tab:adaptive_presorted}). The code is shown in the Appendix \ref{appendix:adaptiv}.
+
+\begin{lstlisting}[caption=Adaptive Wave Sort, label=lst:AdaptiveWave]
+func (s seq) upwave(start, end int) {
+	length := end - start + 1
+	if length == 1 {
+		return
+	}
+	if length <= 12 {
+		s.insertSort(start, end, end)
+		return
+	}
+	sortedStart := s.preSorted(start, end)
+	sortedLength := end - sortedStart + 1
+	if sortedLength < 8 {
+		s.insertSort(end-7, sortedStart, end)
+		sortedStart = end - 7
+		sortedLength = 8
+	}
+	sortedLength <<= 4
+	leftBound := end - sortedLength + 1
+
+	for leftBound > start {
+		s.downwave(leftBound, sortedStart, end)
+		sortedStart = leftBound
+		sortedLength = end - sortedStart + 1
+		if length <= sortedLength<<6 {
+			break
+		}
+		sortedLength <<= 4
+		leftBound = end - sortedLength + 1
+	}
+	s.downwave(start, sortedStart, end)
+}
+
+func (s seq) preSorted(start, end int) int {
+	du := false
+
+	for i := end; i > start; i-- {
+		if du {
+			if s.less(i, i-1) {
+				return i
+			}
+			continue
+		}
+		if s.less(i-1, i) {
+			if i == end {
+				du = true
+				continue
+			}
+			s.reverse(i, end)
+			return i
+		}
+	}
+	if du {
+		return start
+	}
+	s.reverse(start, end)
+	return start
+}
+
+func (s seq) reverse(start, end int) {
+	i := start
+	j := end
+	for range (end - start + 1) / 2 {
+		s.swap(i, j)
+		i++
+		j--
+	}
+}
+
+func (s seq) insertSort(l, sortedStart, r int) {
+	sortedIndex := sortedStart - 1
+	for ; sortedIndex >= l; sortedIndex-- {
+		i := sortedIndex
+		for ; i < r; i++ {
+			if s.less(sortedIndex, i+1) {
+				break
+			}
+		}
+		if i > sortedIndex {
+			tmp := s[sortedIndex]
+			for j := sortedIndex; j < i; j++ {
+				s[j] = s[j+1]
+			}
+			s[i] = tmp
+		}
+	}
+}
+\end{lstlisting}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|} \hline 
+         sequence size, $n$&  wave sort adaptive& reverse swap\\ \hline 
+         $2^{20}$&  1,048,575& 524,288\\ \hline 
+         $2^{21}$&  2,097,151& 1,048,576\\ \hline 
+         $2^{22}$&  4,194,303& 2,097,152\\ \hline 
+         $2^{23}$&  8,388,607& 4,194,304\\ \hline
+    \end{tabular}
+    \caption{Adaptive Presorted}
+    \label{tab:adaptive_presorted}
+\end{table}
+
+As the adaptive approach adds one more step to check the boundary of the sorted sequence, the number of comparisons increases slightly. This approach trades off swaps for block swaps. The comparisons increase by approximately \(0.15\%\). The number of swaps increases by approximately \(0.53\%\), while the block swaps decrease by approximately \(1.6\%\) (see Table \ref{tab:adaptive_average}). 
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|c|} \hline 
+         sequence size, $n$&  comparison&  swap& block swap\\ \hline 
+         $2^{20}$&  20,140,905&  4,261,710& 4,170,009\\ \hline 
+         $2^{21}$&  42,416,613&  9,017,588& 9,642,118\\ \hline 
+         $2^{22}$&  87,949,166&  19,166,119& 22,400,068\\ \hline 
+         $2^{23}$&  185,336,094&  40,456,208& 35,665,233\\ \hline
+    \end{tabular}
+    \caption{Adaptive Average}
+    \label{tab:adaptive_average}
+\end{table}
+
+The up-wave could adopt other adaptive sorting to short-circuit certain sequence patterns, such as shown in MBISort \cite{MBISort}. The best adaptive sorting needs further study to ensure that it does not introduce too many extra comparisons or swaps in not-covered patterns. 
+
+As adaptive sorting cannot cover all the possible sequence patterns, there are still sequence patterns for the wave sort to hit the worst case. The heap sort could be taken as the last resort, as in Introsort \cite{introsort} and pdqsort \cite{pdqsort} during the down-wave operation to ensure \(O(N\log(N))\) comparisons in the worst case. From the distribution of pivot position, as shown in figure \ref{fig:pivot-distribution} (it demonstrates the probability of pivot position in the case of 99 elements plus the pivot element. The wave sort has 99 samples and the median of three has 3 samples in this case), the probability of pivot position in wave sorting in the range of 1 to \(\frac{1}{8}n\) is very low, while the probability of median of three in the same range as in pdqsort \cite{pdqsort} is much higher. So in wave sort, it is quite unlikely that it falsely falls in the heap sort too early. It is also safe for Introsort to take more aggressive approaches to switch to heap sort earlier if there are unbalanced partitions occurring.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Fig5.png}
+    \caption{pivot-distribution}
+    \label{fig:pivot-distribution}
+\end{figure}

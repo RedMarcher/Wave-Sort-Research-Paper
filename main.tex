@@ -1,0 +1,65 @@
+%% Submissions for peer-review must enable line-numbering 
+%% using the lineno option in the \documentclass command.
+%%
+%% Camera-ready submissions do not need line numbers, and
+%% should have this option removed.
+%%
+%% Please note that the line numbering option requires
+%% version 1.1 or newer of the wlpeerj.cls file, and
+%% the corresponding author info requires v1.2
+
+\documentclass[fleqn,10pt]{wlpeerj}
+
+\usepackage{float}
+
+% Listings are used to write code
+\usepackage{listings}
+\lstset{
+    language=Go,                % Specify the default language
+    numbers=none,               % REMOVED line numbers (changed from 'left')
+    tabsize=4,                  % ADDED to reduce tab size (default is usually 8)
+    basicstyle=\ttfamily\small, % Font style for the code
+    breaklines=true,            % Allow lines to break automatically
+    captionpos=b,               % Position of the caption (b for bottom)
+    keepspaces=false,            % Keep multiple spaces
+    numbersep=5pt,              % Space between line number and code
+    showspaces=false,           % Don't show markers for spaces
+    showstringspaces=false,     % Don't show markers for spaces in strings
+    showtabs=false,             % Don't show markers for tabs
+    frame=single,             % Optional: adds a frame around the listing
+}
+
+\title{Wave Sort (W-Sort): A Novel In-Place Algorithm with Dynamic Pivoting for Consistent Performance and Logarithmic Stack Depth}
+
+\author[1]{Jia Xu Wei}
+\affil[1]{University of California, Davis, USA}
+\corrauthor[1]{Jia Xu Wei}{jxuwei@ucdavis.edu}
+
+% \keywords{Keyword1, Keyword2, Keyword3}
+
+\begin{abstract}
+Modern comparison sorts like quicksort suffer from performance inconsistencies due to suboptimal pivot selection, leading to \(O(N^2)\) worst-case complexity, while in-place merge sort variants face challenges with data movement overhead. We introduce Wave Sort, a novel in-place sorting algorithm that addresses these limitations through a dynamic pivot selection strategy. Wave Sort iteratively expands a sorted region and selects pivots from this growing sorted portion to partition adjacent unsorted data. This approach ensures robust pivot selection irrespective of dataset size, guarantees a logarithmic recursion stack depth, and enables efficient in-place sorting. Our analysis shows a best comparison complexity of \(N-1\), average comparison complexity close to \(\log_2(N)!\), and worst-case comparison complexity bounded by \(O(N(\log(N))^2)\) with a small constant factor, which could be reduced to \(O(N\log(N))\) with hybrid sorting. The algorithm can be easily expanded to be hybridized with other sorting algorithms. Experimental results demonstrate that Wave Sort requires significantly fewer comparisons than quicksort on average (approximately 24\% less) and performs close to the theoretical minimum \(\log_2(N)!\). Wave Sort offers a compelling alternative for applications demanding consistent, predictable, and in-place sorting performance.
+\end{abstract}
+
+\begin{document}
+
+\flushbottom
+\maketitle
+\thispagestyle{empty}
+
+\input{sections/01_introduction}
+\input{sections/02_core_algorithm}
+\input{sections/03_analysis}
+\input{sections/04_experimental_results}
+\input{sections/05_trade_off}
+\input{sections/06_adaptive_hybrid}
+\input{sections/07_conclusion_ack}
+
+\bibliography{sample}
+
+\appendix
+\input{sections/08_appendix_basic}
+\input{sections/09_appendix_trade_off}
+\input{sections/10_appendix_adaptive}
+
+\end{document}

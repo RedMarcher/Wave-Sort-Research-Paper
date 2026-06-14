@@ -1,0 +1,46 @@
+\section{Experimental Results}
+
+The experimental code was run on randomly shuffled sequences and compared to quick sort. The sequence is shuffled with the \verb|Shuffle| function from the go package "math/rand/v2". The quick sort is the improved version with the partition function proposed in this paper which reduces comparisons and keeps the same swaps. The results demonstrate that the basic wave sort algorithm performs close to the theoretical minimum comparison limit of $\log_2(n!)$. Across multiple experiments, wave sorting required approximately \(1\%\) more comparisons than this theoretical limit on average. This efficiency gap decreases as the sequence length increases (see Table \ref{tab:average_comparison}). The code is shown in the Appendix \ref{appendix:wavesort}.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|c|l|} \hline 
+         sequence size, $n$&  wave sort&  quick sort& $\log(n!)$ &$C_b$\\ \hline 
+         $2^{20}$&  19,680,967&  26,070,556& 19,458,756 &19,660,801\\ \hline 
+         $2^{21}$&  41,459,069&  55,091,250& 41,014,653 &41,418,753\\ \hline 
+         $2^{22}$&  87,113,082&  115,662,060& 86,223,598 &87,031,809\\ \hline 
+         $2^{23}$&  182,613,766&  243,388,480& 180,835,793 &182,452,225\\ \hline
+    \end{tabular}
+    \caption{Average Comparison}
+    \label{tab:average_comparison}
+\end{table}
+
+Although wave sort requires fewer comparisons than quick sort, it performs more data swaps and requires additional block swaps. In wave sort, each block swap moves each element once and minimizes access to the temporary variable to only once in most cases. Each swap is equivalent to approximately 3 block swaps. The total data movement in the basic wave sort is more than twice that in the quick sort (see Table \ref{tab:average_swap}). This issue is addressed in trade-off comparisons with swaps.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|c|} \hline 
+         sequence size, $n$&  wave sort, swap&  wave sort, block swap& quick sort, swap\\ \hline 
+         $2^{20}$&  5,001,848&  16,984,185& 4,757,387\\ \hline 
+         $2^{21}$&  10,528,024&  36,064,105& 9,994,835\\ \hline 
+         $2^{22}$&  22,104,628&  76,317,658& 20,976,731\\ \hline 
+         $2^{23}$&  46,307,301&  161,022,256& 43,869,539\\ \hline
+    \end{tabular}
+    \caption{Average Swap}
+    \label{tab:average_swap}
+\end{table}
+
+In practice, many sequences encountered are presorted or partially presorted. Wave sort exhibits its worst-case performance when processing fully presorted sequences (see Table \ref{tab:worst_comparison}). This issue is addressed in adaptive and hybrid sorting.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|} \hline 
+         sequence size, $n$&  wave sort& $C_w$\\ \hline 
+         $2^{20}$&  100,139,008& 100,139,008\\ \hline 
+         $2^{21}$&  221,249,536& 221,249,536\\ \hline 
+         $2^{22}$&  486,539,264& 486,539,264\\ \hline 
+         $2^{23}$&  1,065,353,216& 1,065,353,216\\ \hline
+    \end{tabular}
+    \caption{Worst Comparison}
+    \label{tab:worst_comparison}
+\end{table}

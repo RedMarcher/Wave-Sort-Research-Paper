@@ -1,0 +1,245 @@
+\section{Core Algorithm}
+
+The algorithm is named \textbf{wave sort} because its active working set dynamically expands and contracts during execution, resembling the motion of a wave as it processes the data. The wave sort comprises two primary operations: \textbf{up-wave} and \textbf{down-wave}.
+The \textbf{up-wave} operation is responsible for expanding the currently sorted region to incorporate an adjacent unsorted portion of the data. Once this expanded working set (containing both the established sorted part and the newly included unsorted part) is defined, it is passed to the \textbf{down-wave} operation for sorting.
+The \textbf{down-wave} operation then sorts the unsorted portion within this working set using a divide-and-conquer approach. Crucially, pivots for partitioning the unsorted data are selected from the already sorted portion of the working set. The overall process is iterative:
+\begin{enumerate}[noitemsep] 
+    \item An up-wave phase identifies and incorporates new unsorted data adjacent to the existing sorted region.
+    \item A subsequent down-wave phase sorts this newly included unsorted data, thereby enlarging the overall sorted region. This cycle repeats until the entire sequence is sorted.
+\end{enumerate}
+During a down-wave operation:
+\begin{itemize}[noitemsep] 
+    \item If the unsorted portion within the current working set becomes fully sorted, the down-wave operation for that set is complete. The process may then loop back to the up-wave operation to further expand the now larger sorted region.
+    \item If the sorted portion (which acts as the pivot provider) is "exhausted" (all its elements have been used as pivots, or its length is too short for effective partitioning) before the current unsorted portion is fully sorted, the remaining unsorted data are handled by initiating a new up-wave operation. This new operation will establish a new sorted base to continue sorting the remaining.
+\end{itemize}
+To simplify the description and without loss of generality, the following assumptions are made:
+\begin{enumerate}[noitemsep] 
+    \item The array is to be sorted in \textbf{ascending order} (i.e., from the least value to the greatest, with the least value ultimately residing at the leftmost position of the sorted array).
+    \item The sorting process starts at the right end. An initial small segment at this end is sorted first, and then the "wave" of sorting progresses towards the other end.
+\end{enumerate}
+For brevity, we will be using the Go programming language \cite{programming:lang:go} to illustrate the wave sort. The code complies with version 1.18 and above.
+
+\subsection{Driver function}
+This function serves as the initial entry point, handling the base case for sequences with fewer than two elements by simply returning. For sequences of two or more, it delegates the core sorting logic to the core algorithm.
+\begin{lstlisting}[caption=Driver function, label=lst:driver]
+type seq []int
+
+func (s seq) WaveSort() {
+    if len(s) < 2 {
+	return
+    }
+    s.upwave(0, len(s)-1)
+}
+\end{lstlisting}
+
+\subsection{up-wave}
+
+The wave sort commences by establishing an initial sorted segment within the array. Analogously to dynamic programming, this establishes a base case or solves an initial "subproblem." This initial segment can be as small as a single element (which is inherently considered sorted) or a larger portion sorted using a conventional algorithm.
+
+Following the establishment of this initial sorted segment, the \textbf{up-wave} operation takes charge. Its primary role is to iteratively expand the bounds of the active working set to incorporate adjacent unsorted data. After each expansion, the up-wave operation passes the newly defined working set (comprising the current sorted region and the newly included unsorted data) to the \textbf{down-wave} operation for sorting.
+
+Once the down-wave completes sorting this set, thereby enlarging the overall sorted region, the up-wave operation re-engages to expand the working set further. This cycle continues until the entire array is sorted. The up-wave thus serves as the main driver and entry point for the overall wave-sorting process. The mechanics of the up-wave process are illustrated in Fig.~\ref{fig:up-wave}, and Listing \ref{lst:upwave}.
+
+\begin{lstlisting}[caption=Up-wave Algorithm, label=lst:upwave]
+func (s seq) upwave(start, end int) {
+    if start == end {
+	return
+    }
+    sortedStart := end
+    sortedLength := 1
+    leftBound := end - 1
+    length := end - start + 1
+    for {
+	s.downwave(leftBound, sortedStart, end)
+	sortedStart = leftBound
+	sortedLength = end - sortedStart + 1
+	if length < sortedLength<<2 {
+		break
+	}
+	leftBound = end - sortedLength<<1 + 1
+    }
+    s.downwave(start, sortedStart, end)
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Fig1.pdf}
+    \caption{up-wave}
+    \label{fig:up-wave}
+\end{figure}
+
+\subsection{down-wave}
+
+Before diving into the details of the down-wave, it is necessary to introduce two subprocesses: partitioning and block swapping.
+
+\subsubsection{Partitioning}
+
+Partitioning splits the sequence into two parts: The left part contains elements less than the pivot, and the right part contains elements greater than the pivot. The function returns the index of the split point that lies within the greater part.
+
+Initialize the pointer \verb|i| to the index of the position before the first element, and the pointer \verb|j| to the index of the position after the last element. Let \verb|p| be the pivot. Increment \verb|i| until the element at index \verb|i| is greater than or equal to the pivot. If \verb|i == j|, return \verb|i| as the middle index \textit{m}. Then decrement \verb|j| until the element at index \verb|j| is less than the pivot. If \verb|j == i|, return \verb|i| as the middle index \textit{m}. Then swap the elements at the indices \verb|i| and \verb|j|. Repeat this process. The partitioning process is illustrated in Fig.~\ref{fig:partitioning} and Listing ~\ref{lst:partition}. 
+
+The partitioning algorithm is different from the one from \cite{Sedgewick-quicksort} and many other standard libraries that takes n+1 comparisons on an array of size n. It only takes n-1 comparisons on the same array and can be used to replace these algorithms to improve performance. The quicksort used to compare with the wave sort in this paper uses the same partitioning algorithm as the wave sort to eliminate unnecessary comparisons.
+
+\begin{lstlisting}[caption=Partitioning Algorithm, label=lst:partition]
+func (s seq) partition(l, r, p int) int {
+    i, j := l-1, r
+    for {
+	for {
+		i++
+		if i == j {
+			return i
+		}
+		if s.less(p, i) {
+			break
+		}
+	}
+	for {
+		j--
+		if j == i {
+			return i
+		}
+		if s.less(j, p) {
+			break
+		}
+	}
+	s.swap(i, j)
+    }
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Fig2.pdf}
+    \caption{Partitioning}
+    \label{fig:partitioning}
+\end{figure}
+
+\subsubsection{Block swap}
+
+Partitioning divides the unsorted portion into left and right blocks, separated by index \textit{m}. The sorted portion is also divided into left and right blocks, separated by the pivot element. In the block-swapping process, the right block of the unsorted portion (which becomes the left block in the swap) is exchanged with the left block of the sorted portion (which becomes the right block in the swap).
+
+If the left block is shorter than the right block, define the length of the left block as \(ll= r-m\), where \textit{r} is the index of the first element in the right block and \textit{m} is the index of the first element in the left block. Set \(nm = p-ll+1\), and initialize \(j=m\). Store the element at index \textit{m} in a temporary variable. Move the element of index \(j+ll\) to index \textit{j}, then update \textit{j} to \(j+ll\). If \(j \geq nm\), replace the element on the index \(j+ll\) with the one on the index \(j-nm+m\). Repeat this process for \(p-m+1\) iterations, as shown in Listing ~\ref{lst:blockSwap_sl}.
+\begin{lstlisting}[caption=Short left, label=lst:blockSwap_sl]
+func (s seq) blockSwap_sl(m, p, ll int) {
+    tmp := s[m]
+    init := m
+    j := m
+    nm := p - ll + 1
+    var k int
+    for range p - m + 1 {
+	if j >= nm {
+		k = j - nm + m
+		if k == init {
+			init++
+			s[j] = tmp
+			j = init
+			tmp = s[j]
+			continue
+		}
+	} else {
+		k = j + ll
+	}
+	s[j] = s[k]
+	j = k
+    }
+}
+\end{lstlisting}
+
+In this case, each element of the left and right blocks moves only once. The usage of the temporary variable is minimized. The total movement of the element is about the length of the left block \textit{ll} plus the length of the right block \textit{lr}. In a normal swap operation, there are 3 element moves. So each swap equals about 3 block swaps. In the case where the temporary variable could be squeezed into the register and the compiler could optimize the code to do so, there are two element moves in the swap. So each swap equals 2 block swaps in this case. In \cite{Leapfrogging-samplesort} and its variation \cite{partition-sort} to swap the left and right blocks, \textit{lr} times swaps are required, which equals \(2 \times lr\) element moves or \(3 \times lr\) element moves if the register variable is not applicable. The block swap in this paper only needs \(lr + ll\) element moves. For \(ll < lr\), the moves of the element are reduced even if the register variable is applicable.
+
+If the left block is not shorter than the right one, swap elements between the right and left blocks one by one. Only a portion of the unsorted block, equal in size to the sorted block, is moved, as shown in Listing ~\ref{lst:blockSwap}.
+
+\begin{lstlisting}[caption=Short right, label=lst:blockSwap_sr]
+func (s seq) blockSwap_sr(m, r, p int) {
+    i := m
+    tmp := s[i]
+    j := r
+    for j < p {
+	s[i] = s[j]
+	i++
+	s[j] = s[i]
+	j++
+    }
+    s[i] = s[j]
+    s[j] = tmp
+}
+\end{lstlisting}
+
+In this case, the temporary variable is used only once. The moves of the element are the same as \cite{Leapfrogging-samplesort} and its variation \cite{partition-sort}  if the register variable is applicable. Otherwise, the moves are reduced to \(\frac{2}{3}\).
+
+Together, the two scenarios are decided by the function shown in Listing ~\ref{lst:blockSwap}.
+
+\begin{lstlisting}[caption=blockSwap, label=lst:blockSwap]
+func (s seq) blockSwap(m, r, p int) {
+    ll := r - m
+    if ll == 0 {
+	return
+    }
+    lr := p - r + 1
+    if lr <= ll {
+	s.blockSwap_sr(m, r, p)
+	return
+    }
+    s.blockSwap_sl(m, p, ll)
+}
+\end{lstlisting}
+
+In both cases, each element concerned is moved only once, with minimal use of a temporary variable. Only the elements concerned are moved. This ensures maximum efficiency and eliminates the noise introduced in \cite{Leapfrogging-samplesort} and its variation \cite{partition-sort} for further analysis. The block swap process is illustrated in Fig.~\ref{fig:block-swapping}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Fig3.pdf}
+    \caption{block swapping}
+    \label{fig:block-swapping}
+\end{figure}
+
+\subsubsection{Down-wave process}\hfill\\
+
+The down-wave selects the median of the sorted portion as the pivot and performs partitioning on the unsorted portion. This partition returns a middle index \( m \), which acts as the delimiter between two subsets. Since the pivot corresponds to the median of the sorted portion, the partition ensures that the elements in the left and right subsets of the unsorted section fall on the correct sides of the pivot in the final sorted array.
+
+Specifically, the elements to the left of \( m \) in the unsorted portion, along with those to the left of the pivot in the sorted portion, belong to the left of the pivot in the final output. In contrast, the elements to the right of \( m \) in the unsorted portion and to the right of the pivot in the sorted portion belong to the right of the pivot. A block swap is performed to exchange the right subset of the unsorted portion with the left subset of the sorted portion. This results in two new sections, each composed of an unsorted part on the left and a sorted part on the right.
+
+The same partition and block swap operations are applied recursively to these new sections, progressively forming smaller subsections with the same structure. This continues until either the sorted or unsorted portion is fully exhausted. If the sorted portion is exhausted, an up-wave can be initiated to process the remaining unsorted portion, starting from its rightmost elements. If the unsorted portion is exhausted, the sorting process is complete. The down-wave procedure is illustrated in Fig.~\ref{fig:down-wave} and in Listing ~\ref{lst:downWave}.
+
+\begin{lstlisting}[caption=Down-wave, label=lst:downWave]
+func (s seq) downwave(start, sortedStart, end int) {
+    if sortedStart-start == 0 {
+	return
+    }
+    p := sortedStart + (end-sortedStart)/2
+    m := s.partition(start, sortedStart, p)
+    if m == sortedStart {
+	if p == sortedStart {
+		s.upwave(start, sortedStart-1)
+		return
+	}
+	s.downwave(start, sortedStart, p-1)
+	return
+    }
+    s.blockSwap(m, sortedStart, p)
+    if m == start {
+	if p == sortedStart {
+		s.upwave(m+1, end)
+		return
+	}
+	p++
+	s.downwave(m+p-sortedStart, p, end)
+	return
+    }
+    if p == sortedStart {
+	s.upwave(start, m-1)
+	s.upwave(m+1, end)
+	return
+    }
+    s.downwave(start, m, m+p-sortedStart-1)
+    s.downwave(m+p-sortedStart+1, p+1, end)
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Fig4.pdf}
+    \caption{down wave}
+    \label{fig:down-wave}
+\end{figure}

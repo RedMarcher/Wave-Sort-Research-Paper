@@ -1,0 +1,37 @@
+\section{Analysis}
+
+Let the length of the sequence be \( n \), and let the length of the sorted portion be \( \mathit{ls} \). If \( \mathit{ls} \) is odd, it can be expressed as \(2m+1\). The probability that the median of the sorted portion appears at position \( i \) in the sequence is:
+\begin{equation}
+p(i) = \frac{\binom{i - 1}{m} \cdot \binom{n - i}{m}}{\binom{n}{2m + 1}}
+\end{equation}
+If \( \mathit{ls} \) is even, it can be expressed as \( 2m \). In this case, the probability that the median appears at position \( i \) is:
+\begin{equation}
+p(i) = \frac{\binom{i - 1}{m-1} \cdot \binom{n - i}{m}}{\binom{n}{2m}}
+\end{equation}
+The probability of evenly dividing the unsorted portion is greater than \( \frac{1}{n} \), as is the case in quick sort. Therefore, the average number of comparisons is expected to be closer to the best case than in quicksort.
+To simplify the analysis, assume the expansion ratio of the up-wave is always 2; that is, each up-wave step doubles the size of the working set from the sorted portion. In the best case, the total number of comparisons for the largest up-wave working set is bounded by \( C_0 \):
+\[
+C_0 = \frac{n}{2} + \left(\frac{n}{4} + \frac{n}{4}\right) + \cdots  - E_0= \frac{n}{2} \log_2 \frac{n}{2} - E_0
+\]
+The difference \(E_0\) is that in each division step of the down wave, the pivot is removed from the sorted subset. So some of the branches may end earlier and the comparison only needs to be done among about half of the pairs that are approximately equal to \(\frac{n}{8}\) or a little more.
+The comparisons for the next smaller working set are bounded by \( C_1 \):
+\[
+C_1 = \frac{n}{4} \log_2 \frac{n}{4} - E_1
+\]
+where \(E_1 = E_0/2 \approx \frac{n}{16}\).
+Thus, the total comparison is \(C_b\): 
+\[C_b = C_0+C_1+ ...C_m - E = nlog_2n-(n-1)-E\]
+where \(m = log_2\frac{n}{2}-1\) , \(E = \sum_{i=0}^{m-1}E_i \approx \frac{n}{4}\). 
+\begin{align*}
+C_b \approx nlog_2n - (n-1) - \frac{n}{4} \\ = nlog_2n - \frac{5n}{4} + 1
+\end{align*}
+In the worst case, each comparison provides the minimum information (lowest entropy). A sorted sequence fulfills this situation, so a sorted sequence is used for analysis and testing. The total number of comparisons is denoted by \(C_w\).
+In this case, the number of comparisons for the largest up-wave working set is \(\frac{n}{2}\log_2\frac{n}{2}\) and there is only one such working set. The comparisons for the next smaller working set are \(\frac{n}{4}\log_2\frac{n}{4}\) and the number of such working sets is 2. So we get:
+\begin{align*}
+C_w = 1\times\frac{n}{2}\log_2\frac{n}{2} + 2\times\frac{n}{4}\log_2\frac{n}{4} + 4\times\frac{n}{8}\log_2\frac{n}{8} \\ + \cdots + \frac{n}{8}\times4\log_24 + \frac{n}{4}\times2\log_22 \\
+= \frac{n}{4} \left( \log_2^2 n - \log_2 \frac{n}{4} \right)
+\end{align*}
+The maximum stack depth is approximately \( \log_2 n \) as in the quick sort. In the worst case, the stack depth is less than:
+\[
+\frac{1}{2} \left( \log_2^2 n + \log_2 n \right)
+\]

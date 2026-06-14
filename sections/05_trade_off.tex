@@ -1,0 +1,91 @@
+\section{Trade off Comparisons with Swaps}
+
+The average comparison count of wave sort is quite close to the theoretical limit, leaving only a small margin for improvement. In practice, comparisons usually cost more than swaps on complex data structures, as comparisons require examining the content of the data structure, while swaps only require exchanging pointers to the content. Therefore, in general, fewer comparisons are preferred. However, in some cases, trading comparisons for swaps may be advantageous.
+
+Since wave sort performs more than twice the swaps compared to quick sort, there is room for optimization if such trade-offs prove beneficial. The basic strategy is to increase the expansion rate in the up-wave so that partitioning works more effectively to reduce swaps. In both down and up-wave processes, sorting short sequences with insertion sort can replace swaps with block swaps for greater efficiency. The smaller sorted portions also reduce the number of block swaps required. An implementation showing these trade-offs is present in Listing ~\ref{lst:trade-off}. 
+
+\begin{lstlisting}[caption=Trade-off Comparison, label=lst:trade-off]
+func (s seq) upwave(start, end int) {
+	length := end - start + 1
+	if length == 1 {
+		return
+	}
+	if length <= 12 {
+		s.insertSort(start, end)
+		return
+	}
+	sortedStart := end - 7
+	s.insertSort(sortedStart, end)
+	sortedLength := 8
+	leftBound := end - 127
+	for leftBound > start {
+		s.downwave(leftBound, sortedStart, end)
+		sortedStart = leftBound
+		sortedLength = end - sortedStart + 1
+		if length <= sortedLength<<6 {
+			break
+		}
+		sortedLength <<= 4
+		leftBound = end - sortedLength + 1
+	}
+	s.downwave(start, sortedStart, end)
+}
+
+func (s seq) downwave(start, sortedStart, end int) {
+	unsortedLength := sortedStart - start
+	if unsortedLength == 0 {
+		return
+	}
+	if end - sortedStart == 0 {
+		if unsortedLength < 12 {
+			s.insertSort(start, end)
+			return
+		}
+		s.upwave(start, end)
+		return
+	}
+	p := sortedStart + (end-sortedStart)/2
+    ...
+}
+
+func (s seq) insertSort(l, r int) {
+	sortedIndex := r - 1
+	for ; sortedIndex >= l; sortedIndex-- {
+		low := sortedIndex
+		hi := r
+		m := (low + hi + 1) >> 1
+		for low < hi {
+			if s.less(sortedIndex, m) {
+				hi = m - 1
+				m = (low + hi + 1) >> 1
+				continue
+			}
+			low = m
+			m = (low + hi + 1) >> 1
+		}
+		if m > sortedIndex {
+			tmp := s[sortedIndex]
+			for j := sortedIndex; j < m; j++ {
+				s[j] = s[j+1]
+			}
+			s[m] = tmp
+			bs += m - sortedIndex + 1
+		}
+	}
+}
+\end{lstlisting}
+
+A typical trade-off result is shown in Table~\ref{tab:trade_off} with the implementation demonstrated in the above code. The comparison increases approximately \(1.6\%\). One comparison trades for approximately 2.6 swaps plus 46 block swaps, which is equivalent to approximately 25 swaps (see Table \ref{tab:trade_off}). The code is shown in the Appendix \ref{appendix:trade-off}. 
+More detailed mathematical analysis is required to determine the optimal expansion rate. Generally, the longer the sorted portion, the larger the expansion rate should be, based on the probability equation provided above.
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|c|} \hline 
+         sequence size, $n$&  comparison&  swap& block swap\\ \hline 
+         $2^{20}$&  20,105,673&  4,235,207& 4,252,992\\ \hline 
+         $2^{21}$&  42,359,965&  8,974,366& 9,777,278\\ \hline 
+         $2^{22}$&  87,822,911&  19,070,908& 22,700,097\\ \hline 
+        $ 2^{23}$&  185,053,654&  40,244,980& 36,335,453\\ \hline
+    \end{tabular}
+    \caption{Trade off Comparison for Swap}
+    \label{tab:trade_off}
+\end{table}
